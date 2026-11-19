@@ -1,0 +1,6 @@
+# libwebrtc on macOS needs -ObjC so Objective-C categories are linked.
+[target.aarch64-apple-darwin]
+rustflags = ["-C", "link-args=-ObjC"]
+
+[target.x86_64-apple-darwin]
+rustflags = ["-C", "link-args=-ObjC"]

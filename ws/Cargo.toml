@@ -1,0 +1,24 @@
+[package]
+name = "ws-bench"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[[bin]]
+name = "ws-bench"
+path = "src/main.rs"
+
+[dependencies]
+bench-common = { path = "../common", features = ["codec"] }
+tokio-tungstenite = "0.24"
+tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12", "logging"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+webpki-roots = "0.26"
+futures-util = { version = "0.3", features = ["sink"] }
+url = "2"
+bytes = "1"
+anyhow = { workspace = true }
+clap = { workspace = true }
+tokio = { workspace = true }
+log = { workspace = true }
+env_logger = { workspace = true }

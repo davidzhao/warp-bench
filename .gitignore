@@ -1,0 +1,10 @@
+/target
+/lk-next/target
+/results
+/_to_delete
+.env
+.DS_Store
+*.tgz
+*.tar.gz
+# local notes on results, not published
+/docs/FINDINGS.md

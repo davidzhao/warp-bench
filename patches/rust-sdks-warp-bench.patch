@@ -1,0 +1,55 @@
+--- a/livekit/src/lib.rs
++++ b/livekit/src/lib.rs
+@@ -49,4 +49,11 @@
+ 
+ pub use plugin::*;
+ 
++/// warp-bench patch: WARP (SPED + SNAP, plus DTLS 1.3 via webrtc-sys) is on
++/// unless LK_BENCH_WARP=0. Used only to produce the pre-WARP baseline with the
++/// same SDK build.
++pub fn warp_bench_enabled() -> bool {
++    std::env::var("LK_BENCH_WARP").map(|v| v != "0").unwrap_or(true)
++}
++
+ mod utils;
+--- a/livekit/src/rtc_engine/lk_runtime.rs
++++ b/livekit/src/rtc_engine/lk_runtime.rs
+@@ -86,7 +86,7 @@
+             // alongside WARP. Whether WARP actually engages is negotiated with
+             // the server — it degrades to plain DTLS/SCTP if the peer opts out.
+             #[cfg(not(target_arch = "wasm32"))]
+-            let pc_factory = PeerConnectionFactory::with_options(zero_playout_delay, true);
++            let pc_factory = PeerConnectionFactory::with_options(zero_playout_delay, crate::warp_bench_enabled());
+             #[cfg(target_arch = "wasm32")]
+             let pc_factory = PeerConnectionFactory::default();
+             let new_runtime = Arc::new(Self { pc_factory, zero_playout_delay });
+--- a/livekit/src/rtc_engine/rtc_session.rs
++++ b/livekit/src/rtc_engine/rtc_session.rs
+@@ -567,7 +567,7 @@
+         let lk_runtime = LkRuntime::instance();
+ 
+         let mut options = options;
+-        options.rtc_config.enable_sctp_snap = true;
++        options.rtc_config.enable_sctp_snap = crate::warp_bench_enabled();
+ 
+         let use_single_pc = options.signal_options.single_peer_connection;
+ 
+--- a/webrtc-sys/src/peer_connection_factory.cpp
++++ b/webrtc-sys/src/peer_connection_factory.cpp
+@@ -204,6 +204,16 @@
+     RTC_LOG_ERR(LS_ERROR) << "Failed to create PeerConnectionFactory";
+     return;
+   }
++
++  // warp-bench patch: with WARP off, cap DTLS at 1.2 so the baseline matches
++  // LiveKit before WARP (classic WebRTC: DTLS 1.2, 2-RTT handshake). With WARP
++  // on, keep libwebrtc's default maximum (DTLS 1.3).
++  if (!enable_warp) {
++    webrtc::PeerConnectionFactoryInterface::Options options;
++    options.ssl_max_version = webrtc::SSL_PROTOCOL_DTLS_12;
++    peer_factory_->SetOptions(options);
++    RTC_LOG(LS_INFO) << "warp-bench: WARP off, DTLS capped at 1.2";
++  }
+ }
+ 
+ PeerConnectionFactory::~PeerConnectionFactory() {

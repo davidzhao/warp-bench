@@ -1,0 +1,17 @@
+[package]
+name = "bench-common"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[features]
+# OpenH264 encode/decode pipeline shared by the MoQ and WebSocket harnesses.
+codec = ["dep:openh264", "dep:bytes", "dep:tokio", "dep:log"]
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+openh264 = { version = "0.9.8", optional = true }
+bytes = { version = "1", optional = true }
+tokio = { workspace = true, optional = true }
+log = { workspace = true, optional = true }

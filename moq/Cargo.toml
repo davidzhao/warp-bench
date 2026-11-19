@@ -1,0 +1,22 @@
+[package]
+name = "moq-bench"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[[bin]]
+name = "moq-bench"
+path = "src/main.rs"
+
+[dependencies]
+bench-common = { path = "../common", features = ["codec"] }
+# Cloudflare's moq-rs (the client stack Cloudflare documents for its relay network)
+moq-transport = "=0.16.4"
+moq-native-ietf = "=0.10.0"
+url = "2"
+bytes = "1"
+anyhow = { workspace = true }
+clap = { workspace = true }
+tokio = { workspace = true }
+log = { workspace = true }
+env_logger = { workspace = true }

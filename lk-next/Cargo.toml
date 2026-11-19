@@ -1,0 +1,34 @@
+# The LiveKit client, built against LiveKit's Rust SDK from PR #1050 ("Support
+# publishing tracks with the join request", livekit 0.11.0 + the PR). The SDK is
+# the git submodule vendor/rust-sdks plus patches/rust-sdks-warp-bench.patch
+# (an LK_BENCH_WARP switch for the "without WARP" baseline); run
+# scripts/setup.sh once after cloning. Its own workspace, because it links
+# libwebrtc and the main workspace doesn't need to.
+#
+#   cd lk-next && cargo build --release      ->  lk-next/target/release/lk-bench-next
+[package]
+name = "lk-bench-next"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[[bin]]
+name = "lk-bench-next"
+path = "src/main.rs"
+
+[workspace]
+
+[dependencies]
+bench-common = { path = "../common" }
+livekit = { path = "../vendor/rust-sdks/livekit", features = ["rustls-tls-webpki-roots"] }
+livekit-api = { path = "../vendor/rust-sdks/livekit-api", default-features = false, features = ["access-token"] }
+anyhow = "1"
+clap = { version = "4", features = ["derive", "env"] }
+tokio = { version = "1", features = ["full"] }
+log = "0.4"
+env_logger = "0.11"
+futures = "0.3"
+rustls = { version = "0.23", default-features = false, features = ["ring", "std"] }
+
+[profile.release]
+debug = 1
