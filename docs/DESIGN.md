@@ -39,7 +39,7 @@ lk-next/          lk-bench-next: LiveKit Rust SDK client (two peers in one proce
 moq/              moq-bench: Cloudflare moq-rs client (draft-16 over WebTransport)
 ws/               ws-bench: WebSocket client AND relay server (EXTRAS=1 only)
 relay/            Dockerfile + fly.toml to deploy the WebSocket relay on Fly.io
-vendor/rust-sdks/ git submodule: LiveKit Rust SDK at the head of PR #1050
+vendor/rust-sdks/ git submodule: LiveKit Rust SDK, release livekit/v0.12.0
 patches/          rust-sdks-warp-bench.patch: the WARP on/off switch (see below)
 scripts/          setup.sh (submodule + patch), cf-create-relay.sh, udp-impair.py,
                   signal_timeline.py, video-experiments.sh
@@ -142,7 +142,7 @@ Results report `skip_events` and `dropped_frames`.
 
 ## The LiveKit SDK and the WARP switch
 
-The LiveKit client (`lk-next/`) builds against the Rust SDK from [rust-sdks PR #1050](https://github.com/livekit/rust-sdks/pull/1050), pinned as the git submodule `vendor/rust-sdks`. `scripts/setup.sh` checks it out with its own submodules and applies `patches/rust-sdks-warp-bench.patch`, which adds one switch, `LK_BENCH_WARP` (default on), so the "without WARP" baseline uses the exact same SDK build:
+The LiveKit client (`lk-next/`) builds against LiveKit's Rust SDK 0.12.0, the first release with [publishing tracks with the join request](https://github.com/livekit/rust-sdks/pull/1050), pinned as the git submodule `vendor/rust-sdks` at the `livekit/v0.12.0` tag. `scripts/setup.sh` checks it out with its own submodules and applies `patches/rust-sdks-warp-bench.patch`, which adds one switch, `LK_BENCH_WARP` (default on), so the "without WARP" baseline uses the exact same SDK build:
 
 - `livekit/src/lib.rs`: `warp_bench_enabled()` reads the variable.
 - `livekit/src/rtc_engine/lk_runtime.rs`: SPED is enabled through the peer connection factory (`WebRTC-IceHandshakeDtls` field trial) only when the switch is on.
@@ -235,7 +235,7 @@ Logs from all three binaries carry microsecond timestamps, so `RUST_LOG=debug` o
 
 ## Publishing with the join request (lk-next)
 
-`lk-next/` uses the SDK's `RoomOptions::publish_tracks` (from PR #1050) to publish tracks as part of joining, instead of in separate requests after connecting, when `LK_BENCH_PUBLISH=join` is set.
+`lk-next/` uses the SDK's `RoomOptions::publish_tracks` (added in 0.12.0) to publish tracks as part of joining, instead of in separate requests after connecting, when `LK_BENCH_PUBLISH=join` is set.
 
 `lk-next` is its own Cargo workspace (excluded from the root one), because it links libwebrtc through the SDK and the rest of the workspace doesn't need to. The binary is `lk-next/target/release/lk-bench-next`. `run.sh` runs three LiveKit variants on this build: `baseline` (WARP off, tracks published after connect), `warp` (WARP on with DTLS 1.3, tracks published with the join request) and `warp-connect` (WARP on, tracks published after connect). With join-time publishing, `Room::connect` returns only after the tracks are published, so `warp`'s `connected` milestone includes publishing; `warp-connect` gives the pure time to connect with WARP, comparable with `baseline`'s `connected` and MoQ's. Both use the same SDK build, so the only differences are the speedups. The latency test also uses this build (`baseline` and `warp`, both with zero playout delay; `lk-default` with `EXTRAS=1`). `report.py` combines `warp-connect`'s time to connect with `warp`'s first audio, data and video into one "LiveKit with WARP" column.
 

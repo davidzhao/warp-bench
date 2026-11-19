@@ -1,5 +1,5 @@
-# The LiveKit client, built against LiveKit's Rust SDK from PR #1050 ("Support
-# publishing tracks with the join request", livekit 0.11.0 + the PR). The SDK is
+# The LiveKit client, built against LiveKit's Rust SDK 0.12.0 (the first release
+# that publishes tracks with the join request, rust-sdks #1050). The SDK is
 # the git submodule vendor/rust-sdks plus patches/rust-sdks-warp-bench.patch
 # (an LK_BENCH_WARP switch for the "without WARP" baseline); run
 # scripts/setup.sh once after cloning. Its own workspace, because it links

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# One-time setup after cloning: fetches the LiveKit Rust SDK submodule (rust-sdks
-# PR #1050, pinned in vendor/rust-sdks) with its own submodules, then applies
+# One-time setup after cloning: fetches the LiveKit Rust SDK submodule (pinned in
+# vendor/rust-sdks at the livekit/v0.12.0 release) with its own submodules, then applies
 # patches/rust-sdks-warp-bench.patch, which adds the LK_BENCH_WARP switch used
 # to build the "without WARP" baseline from the same SDK.
 #
@@ -12,13 +12,7 @@ cd "$(dirname "$0")/.."
 SDK=vendor/rust-sdks
 PATCH=patches/rust-sdks-warp-bench.patch
 
-if ! git submodule update --init "$SDK" 2>/dev/null; then
-  # The pinned commit is the head of PR #1050, which may only be reachable
-  # through the pull request ref.
-  git submodule init "$SDK"
-  git -C "$SDK" fetch origin "pull/1050/head" 2>/dev/null || git clone https://github.com/livekit/rust-sdks.git "$SDK"
-  git submodule update "$SDK"
-fi
+git submodule update --init "$SDK"
 git -C "$SDK" submodule update --init --recursive
 
 if git -C "$SDK" apply --reverse --check "../../$PATCH" 2>/dev/null; then

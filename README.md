@@ -188,7 +188,7 @@ Audio on LiveKit is a real Opus track fed with a quiet 440 Hz tone; it's measure
 | `warp` | LiveKit with the speedups: WARP on (SPED, SNAP, DTLS 1.3), tracks published with the join request |
 | `warp-connect` | WARP on, tracks published after connect. Measures LiveKit's pure time to connect with WARP, since `warp`'s `connected` includes publishing |
 
-All LiveKit variants use the same SDK build, the Rust SDK from [rust-sdks PR #1050](https://github.com/livekit/rust-sdks/pull/1050) (`lk-next/`, built from the `vendor/rust-sdks` submodule plus `patches/rust-sdks-warp-bench.patch`).
+All LiveKit variants use the same SDK build, LiveKit's Rust SDK 0.12.0 (`lk-next/`, built from the `vendor/rust-sdks` submodule plus `patches/rust-sdks-warp-bench.patch`).
 | `moq` | Cloudflare moq-rs client (moq-transport 0.16.4) → Cloudflare MoQ relay, draft-16 over WebTransport |
 | `moq-dev` | Same client → moq.dev's public relay (optional, `MOQ_DEV_URL`) |
 | `websocket` | Media over `wss://` through a minimal relay (`ws-bench relay`), the "just use WebSockets" architecture |
@@ -212,7 +212,7 @@ One publisher and one subscriber run in the same process, so they share a clock,
 ## Fairness controls
 
 - **Same media on both stacks:** 1280×720, 30 fps, 1.5 Mbps, H.264 software encoding with OpenH264 on both sides, and identical generated content.
-- **Same SDK build for both LiveKit variants.** `vendor/rust-sdks` is the SDK from PR #1050; `patches/rust-sdks-warp-bench.patch` adds one env-var switch (`LK_BENCH_WARP=0`) that turns WARP off and caps DTLS at 1.2. The baseline is not an older release.
+- **Same SDK build for both LiveKit variants.** `vendor/rust-sdks` is the released SDK 0.12.0; `patches/rust-sdks-warp-bench.patch` adds one env-var switch (`LK_BENCH_WARP=0`) that turns WARP off and caps DTLS at 1.2. The baseline is not an older release.
 - **Setup excluded from t0 on both stacks.** LiveKit pre-warms its WebRTC runtime and the DNS lookup; MoQ pre-creates its QUIC endpoints and resolves DNS. Everything after t0 is counted.
 - **Interleaved runs.** Variants alternate run by run (baseline, warp, moq, websocket, baseline, …), and every run is a fresh process with a cold connection.
 - **MoQ subscribe retries.** A MoQ subscriber retries SUBSCRIBE every 10 ms until the peer's stream exists at the relay. The number of attempts is logged.
@@ -232,7 +232,7 @@ The latency results report `skip_events` and `dropped_frames` for MoQ.
 
 ## Caveats (state these in the post)
 
-- **What `warp` covers:** SPED, SNAP and DTLS 1.3 (confirmed per run in `info.dtls_version`), plus publishing tracks with the join request, which is in PR #1050 and not yet released.
+- **What `warp` covers:** SPED, SNAP and DTLS 1.3 (confirmed per run in `info.dtls_version`), plus publishing tracks with the join request (Rust SDK 0.12.0 and later).
 - **No MoQ rate adaptation or simulcast.** The encoder sends a fixed 1.5 Mbps, and QUIC's congestion control paces only the transport. That's MoQ's model: adaptation belongs to the app.
 - **Latency is video only.** LiveKit's low-latency mode affects video playout only; audio latency and echo cancellation aren't measured.
 - **End-to-end, not glass-to-glass.** Camera capture and screen rendering aren't included; they add the same delay on every stack.
@@ -282,11 +282,11 @@ run.sh                  one profile: builds, interleaved runs, report
 report.py               the standard results table and results.json (stdlib only)
 analyze.py              diagnostics: every variant and milestone (stdlib only)
 common/                 shared: frame generator, burned-in timestamp codec, result format, OpenH264 pipeline (MoQ + WS)
-lk-next/                LiveKit harness (lk-bench-next), SDK from PR #1050; its own Cargo workspace
+lk-next/                LiveKit harness (lk-bench-next), Rust SDK 0.12.0; its own Cargo workspace
 moq/                    MoQ harness (moq-bench)
 ws/                     WebSocket baseline: client + relay (ws-bench)
 relay/                  Dockerfile + fly.toml for the WebSocket relay
-vendor/rust-sdks/       git submodule: LiveKit Rust SDK at the head of PR #1050
+vendor/rust-sdks/       git submodule: LiveKit Rust SDK, release livekit/v0.12.0
 patches/                rust-sdks-warp-bench.patch: the LK_BENCH_WARP switch (applied by scripts/setup.sh)
 scripts/setup.sh        one-time setup: submodules + patch
 scripts/cf-create-relay.sh   create a Cloudflare MoQ relay + tokens

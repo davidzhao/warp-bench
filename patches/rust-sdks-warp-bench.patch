@@ -1,6 +1,8 @@
+diff --git a/livekit/src/lib.rs b/livekit/src/lib.rs
+index 422a352c..63242def 100644
 --- a/livekit/src/lib.rs
 +++ b/livekit/src/lib.rs
-@@ -49,4 +49,11 @@
+@@ -49,4 +49,11 @@ pub use platform_audio::*;
  
  pub use plugin::*;
  
@@ -12,9 +14,11 @@
 +}
 +
  mod utils;
+diff --git a/livekit/src/rtc_engine/lk_runtime.rs b/livekit/src/rtc_engine/lk_runtime.rs
+index 403fc4d2..183c587f 100644
 --- a/livekit/src/rtc_engine/lk_runtime.rs
 +++ b/livekit/src/rtc_engine/lk_runtime.rs
-@@ -86,7 +86,7 @@
+@@ -86,7 +86,7 @@ impl LkRuntime {
              // alongside WARP. Whether WARP actually engages is negotiated with
              // the server — it degrades to plain DTLS/SCTP if the peer opts out.
              #[cfg(not(target_arch = "wasm32"))]
@@ -23,9 +27,11 @@
              #[cfg(target_arch = "wasm32")]
              let pc_factory = PeerConnectionFactory::default();
              let new_runtime = Arc::new(Self { pc_factory, zero_playout_delay });
+diff --git a/livekit/src/rtc_engine/rtc_session.rs b/livekit/src/rtc_engine/rtc_session.rs
+index 72efb858..910e168e 100644
 --- a/livekit/src/rtc_engine/rtc_session.rs
 +++ b/livekit/src/rtc_engine/rtc_session.rs
-@@ -567,7 +567,7 @@
+@@ -574,7 +574,7 @@ impl RtcSession {
          let lk_runtime = LkRuntime::instance();
  
          let mut options = options;
@@ -34,9 +40,11 @@
  
          let use_single_pc = options.signal_options.single_peer_connection;
  
+diff --git a/webrtc-sys/src/peer_connection_factory.cpp b/webrtc-sys/src/peer_connection_factory.cpp
+index 059d302a..d1cb8cec 100644
 --- a/webrtc-sys/src/peer_connection_factory.cpp
 +++ b/webrtc-sys/src/peer_connection_factory.cpp
-@@ -204,6 +204,16 @@
+@@ -204,6 +204,16 @@ PeerConnectionFactory::PeerConnectionFactory(
      RTC_LOG_ERR(LS_ERROR) << "Failed to create PeerConnectionFactory";
      return;
    }

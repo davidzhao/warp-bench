@@ -14,7 +14,7 @@
 # with WARP) and moq. At the end, report.py prints the standard table: time to
 # connect, first audio, first data, first video and end-to-end latency.
 #
-# Run variants behind that table (LiveKit ones from lk-next, the SDK from rust-sdks PR #1050):
+# Run variants behind that table (LiveKit ones from lk-next, the LiveKit Rust SDK 0.12.0):
 #   connection test
 #     baseline       WARP off (no SPED, no SNAP, DTLS 1.2), tracks published after connect
 #     warp-connect   WARP on (SPED, SNAP, DTLS 1.3), tracks published after connect
@@ -65,7 +65,7 @@ LOG="$OUT/stderr.log"
   echo "net_profile_desc: ${NET_PROFILE_DESC:-}"
   echo "mode: $MODE  extras: $EXTRAS"
   echo "runs: $RUNS  lat_sessions: $LAT_SESSIONS  lat_duration: $LAT_DURATION"
-  echo "sdk: rust-sdks PR #1050 @ $(git -C vendor/rust-sdks rev-parse HEAD 2>/dev/null || echo unknown)"
+  echo "sdk: livekit rust-sdks $(git -C vendor/rust-sdks describe --tags --match 'livekit/v*' 2>/dev/null || git -C vendor/rust-sdks rev-parse HEAD 2>/dev/null || echo unknown)"
 } > "$OUT/meta.txt"
 
 # TCP connect time (about one network round trip) to each endpoint, so results

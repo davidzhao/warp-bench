@@ -58,7 +58,7 @@ A healthy local MoQ connect shows `namespace_discovery 1` and one attempt per tr
 
 ## Two LiveKit SDK builds
 
-- `lk-next/` (binary `lk-bench-next`) uses the SDK from rust-sdks PR #1050 (the `vendor/rust-sdks` submodule plus the patch). **`run.sh` uses this** for the `baseline`, `warp` and `warp-connect` variants and the latency test. `warp`'s `connected` includes publishing (tracks go with the join); use `warp-connect` for pure time to connect. It's a separate Cargo workspace: build it with `cd lk-next && cargo build --release`. Type-check without the C++: `cd lk-next && DOCS_RS=1 cargo check`.
+- `lk-next/` (binary `lk-bench-next`) uses LiveKit's Rust SDK 0.12.0 (the `vendor/rust-sdks` submodule plus the patch). **`run.sh` uses this** for the `baseline`, `warp` and `warp-connect` variants and the latency test. `warp`'s `connected` includes publishing (tracks go with the join); use `warp-connect` for pure time to connect. It's a separate Cargo workspace: build it with `cd lk-next && cargo build --release`. Type-check without the C++: `cd lk-next && DOCS_RS=1 cargo check`.
 - Earlier `lk-warp`/`lk-legacy` runs came from a harness on the released SDK 0.9.5, no longer in the repo.
 
 ## Where things live
