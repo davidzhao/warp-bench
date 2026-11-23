@@ -163,6 +163,7 @@ Other facts about the SDK as used here:
 
 - Same media settings and encoder family on every stack.
 - Same SDK build for both LiveKit variants; only the WARP switch differs.
+- LiveKit's server runs full ICE, not ICE Lite, for every LiveKit run: the client adds `disable_ice_lite=1` to the signal URL. With ICE Lite, WARP connections on the poor network waited about a second after the transport was up before the server marked the participant active, which held back subscriptions. Each run records the server's connectivity checks on the nominated pair (`ice_checks_from_server`); `report.py` flags runs where it's 0, which means the server stayed in ICE Lite. `LK_BENCH_ICE_LITE=1` leaves ICE Lite on.
 - Setup that real apps do ahead of time is excluded from t0 on every stack (see Test 1).
 - Variants are interleaved run by run (baseline, warp-connect, warp, moq, then repeat; plus moq-dev and websocket with `EXTRAS=1`), so network drift over time affects all of them equally.
 - Every run is a fresh process with a cold connection.

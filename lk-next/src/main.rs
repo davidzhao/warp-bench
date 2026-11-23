@@ -1,8 +1,9 @@
-//! LiveKit side of the benchmark, built against the Rust SDK from PR #1050
-//! (publishing tracks with the join request). Same as lk/src/main.rs plus
-//! LK_BENCH_PUBLISH=join, which passes the mic and camera to
+//! LiveKit side of the benchmark, built against LiveKit's Rust SDK 0.12.0.
+//! LK_BENCH_PUBLISH=join passes the mic and camera to
 //! RoomOptions::publish_tracks so they're published as part of joining.
 //!
+//! The server's ICE Lite mode is turned off for every run (the
+//! `disable_ice_lite` join parameter); LK_BENCH_ICE_LITE=1 leaves it on.
 //!
 //! Variants are selected per *process* because libwebrtc settings are
 //! process-wide:
@@ -78,6 +79,8 @@ fn token(cli: &Cli, room: &str, identity: &str) -> Result<String> {
 //   LK_BENCH_SINGLE_PC=1|0                 single peer connection mode (default: SDK default)
 //   LK_BENCH_PUBLISH=sequential|parallel|video-first
 //                                          how audio and video are published (default sequential, audio first)
+//   LK_BENCH_ICE_LITE=1                    leave the server in ICE Lite mode (default: off,
+//                                          via the disable_ice_lite join parameter)
 //   LK_BENCH_VIDEO_TRACE=1                 poll WebRTC stats every 20 ms during connect and
 //                                          record the video pipeline's milestones (v_* marks);
 //                                          diagnostic only, adds load
@@ -95,6 +98,19 @@ fn video_encoder_backend() -> livekit::webrtc::rtp_sender::VideoEncoderBackend {
     }
 }
 
+/// The signal URL with `disable_ice_lite=1` added, so the server runs full ICE
+/// instead of ICE Lite. With ICE Lite, a WARP connection on a lossy, high-latency
+/// network waited about a second after its transport was up before the server
+/// marked the participant active. The SDK keeps the query and appends its own
+/// path and parameters. LK_BENCH_ICE_LITE=1 skips this.
+fn signal_url(url: &str) -> String {
+    if knob("LK_BENCH_ICE_LITE").as_deref() == Some("1") {
+        return url.to_string();
+    }
+    let sep = if url.contains('?') { '&' } else { '?' };
+    format!("{url}{sep}disable_ice_lite=1")
+}
+
 fn room_options() -> RoomOptions {
     let mut o = RoomOptions::default(); // auto_subscribe defaults to true
     if let Some(v) = knob("LK_BENCH_SINGLE_PC") {
@@ -105,10 +121,14 @@ fn room_options() -> RoomOptions {
 
 /// The knob settings for this run, recorded in the result's `info`.
 fn knob_info() -> Vec<(String, String)> {
-    ["LK_BENCH_WARP", "LK_BENCH_VIDEO_ENCODER", "LK_BENCH_SINGLE_PC", "LK_BENCH_PUBLISH", "LK_BENCH_VIDEO_TRACE"]
-        .iter()
-        .filter_map(|k| knob(k).map(|v| (k.to_lowercase(), v)))
-        .collect()
+    let mut info: Vec<(String, String)> =
+        ["LK_BENCH_WARP", "LK_BENCH_VIDEO_ENCODER", "LK_BENCH_SINGLE_PC", "LK_BENCH_PUBLISH", "LK_BENCH_VIDEO_TRACE"]
+            .iter()
+            .filter_map(|k| knob(k).map(|v| (k.to_lowercase(), v)))
+            .collect();
+    let lite = if knob("LK_BENCH_ICE_LITE").as_deref() == Some("1") { "on" } else { "off" };
+    info.push(("server_ice_lite".into(), lite.into()));
+    info
 }
 
 /// Polls WebRTC stats every 20 ms until `stop` fires and records when the
@@ -399,6 +419,20 @@ async fn dtls_info(room: &Room) -> Vec<(String, String)> {
                 break;
             }
         }
+        // ICE checks the server sent us on the nominated pair. A server in ICE
+        // Lite mode never sends any, so 0 means disable_ice_lite didn't take.
+        let checks: u64 = stats
+            .publisher_stats
+            .iter()
+            .chain(stats.subscriber_stats.iter())
+            .filter_map(|s| match s {
+                livekit::webrtc::stats::RtcStats::CandidatePair(c) if c.candidate_pair.nominated => {
+                    Some(c.candidate_pair.requests_received)
+                }
+                _ => None,
+            })
+            .sum();
+        out.push(("ice_checks_from_server".into(), checks.to_string()));
     }
     out
 }
@@ -614,7 +648,7 @@ async fn main() -> Result<()> {
     // Both ring and aws-lc-rs end up enabled across the workspace, so rustls
     // can't pick a crypto provider on its own. Pick one explicitly.
     let _ = rustls::crypto::ring::default_provider().install_default();
-    let cli = Cli::parse();
+    let mut cli = Cli::parse();
 
     if let Cmd::Latency { low_latency: true, .. } = cli.cmd {
         livekit::webrtc::enable_zero_playout_delay()
@@ -625,9 +659,10 @@ async fn main() -> Result<()> {
     // creates its QUIC endpoint before t0.
     let _rt = LkRuntime::instance();
     // Warm the OS DNS cache for the signal host (MoQ side pre-resolves too).
-    if let Some(host) = cli.url.split("://").nth(1).and_then(|r| r.split(['/', ':']).next()) {
+    if let Some(host) = cli.url.split("://").nth(1).and_then(|r| r.split(['/', ':', '?']).next()) {
         let _ = tokio::net::lookup_host((host, 443)).await;
     }
+    cli.url = signal_url(&cli.url);
     log::info!("WARP enabled: {}", livekit::warp_bench_enabled());
 
     match cli.cmd {

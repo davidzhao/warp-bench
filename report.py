@@ -120,6 +120,17 @@ def build(rows, meta):
             bad = sum(1 for g in got if g != expect)
             if rs and bad:
                 res["checks"].append(f"{v}: {bad} of {len(rs)} runs did not negotiate {expect}")
+        # ICE Lite: runs ask the server to turn it off (disable_ice_lite). A server
+        # still in ICE Lite sends no connectivity checks, so 0 means it didn't take.
+        for v in ("baseline", "warp", "warp-connect"):
+            rs = [r for r in rows.get(("connect", prof, v), []) if r.get("ok")]
+            infos = [dict(r.get("info", [])) for r in rs]
+            asked = [i for i in infos if i.get("server_ice_lite") == "off"]
+            lite = sum(1 for i in asked if i.get("ice_checks_from_server") == "0")
+            if lite:
+                res["checks"].append(f"{v}: server stayed in ICE Lite in {lite} of {len(asked)} runs")
+            if rs and len(asked) < len(rs):
+                res["checks"].append(f"{v}: {len(rs) - len(asked)} of {len(rs)} runs left the server in ICE Lite (LK_BENCH_ICE_LITE=1 or an older build)")
         for key, c in res["runs"].items():
             if c["total"] and c["ok"] < c["total"]:
                 res["checks"].append(f"{key}: {c['total'] - c['ok']} of {c['total']} runs failed (see analyze.py)")
@@ -148,7 +159,7 @@ def markdown(res):
         lat_txt = f" Latency over {n_lat} sessions per stack, every decoded frame." if n_lat else " No latency test in this run."
         lines.append(f"{n_conn} cold connections per stack, slower of the two peers.{lat_txt}"
                      " LiveKit with WARP: time to connect from runs that publish after connecting, first audio/data/video from runs that publish with the join request.")
-        lines.append("Checks: " + ("; ".join(r["checks"]) if r["checks"] else "all runs succeeded, DTLS versions as expected."))
+        lines.append("Checks: " + ("; ".join(r["checks"]) if r["checks"] else "all runs succeeded, DTLS versions as expected, server ICE Lite off."))
         lines.append("")
     return "\n".join(lines)
 
