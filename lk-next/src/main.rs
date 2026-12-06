@@ -419,20 +419,21 @@ async fn dtls_info(room: &Room) -> Vec<(String, String)> {
                 break;
             }
         }
-        // ICE checks the server sent us on the nominated pair. A server in ICE
+        // ICE checks the server sent us, on any candidate pair. A server in ICE
         // Lite mode never sends any, so 0 means disable_ice_lite didn't take.
-        let checks: u64 = stats
+        let pairs: Vec<_> = stats
             .publisher_stats
             .iter()
             .chain(stats.subscriber_stats.iter())
             .filter_map(|s| match s {
-                livekit::webrtc::stats::RtcStats::CandidatePair(c) if c.candidate_pair.nominated => {
-                    Some(c.candidate_pair.requests_received)
-                }
+                livekit::webrtc::stats::RtcStats::CandidatePair(c) => Some(&c.candidate_pair),
                 _ => None,
             })
-            .sum();
+            .collect();
+        let checks: u64 = pairs.iter().map(|p| p.requests_received).sum();
+        let nominated = pairs.iter().filter(|p| p.nominated).count();
         out.push(("ice_checks_from_server".into(), checks.to_string()));
+        out.push(("ice_pairs".into(), format!("{} ({} nominated)", pairs.len(), nominated)));
     }
     out
 }
