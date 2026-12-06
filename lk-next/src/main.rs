@@ -419,8 +419,11 @@ async fn dtls_info(room: &Room) -> Vec<(String, String)> {
                 break;
             }
         }
-        // ICE checks the server sent us, on any candidate pair. A server in ICE
-        // Lite mode never sends any, so 0 means disable_ice_lite didn't take.
+        // ICE checks the server sent us, on any candidate pair. Diagnostic only:
+        // without WARP, 0 means the server was in ICE Lite; with WARP (SPED) the
+        // server's DTLS messages ride in STUN requests, so it's nonzero either
+        // way. To check ICE Lite, look for a=ice-lite in the server's answer
+        // (scripts/signal_timeline.py on a RUST_LOG=livekit=debug run).
         let pairs: Vec<_> = stats
             .publisher_stats
             .iter()

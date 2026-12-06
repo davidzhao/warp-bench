@@ -17,7 +17,6 @@ import sys
 
 PAT = re.compile(r'^\[(\S+)Z (\w+) +([^\]]+)\] (.*)')
 KEYS = [("received JoinResponse", "join response"),
-        ("received publisher answer", "answer from server"),
         ("negotiating the publisher", "client sends offer"),
         ("already waiting for answer", "  offer needed, queued behind a pending answer"),
         ("MediaSectionsRequirement", "server asks for a new offer (MediaSectionsRequirement)"),
@@ -40,6 +39,10 @@ def main(path, want=None):
             cur["starts"].append(ts)
             continue
         if cur is None:
+            continue
+        if "received publisher answer" in msg:
+            lite = "a=ice-lite" in msg
+            cur["ev"].append((ts, "answer from server" + (" (server in ICE Lite)" if lite else " (server running full ICE)")))
             continue
         for k, label in KEYS:
             if k in msg:

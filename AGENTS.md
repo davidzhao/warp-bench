@@ -43,7 +43,7 @@ A healthy local MoQ connect shows `namespace_discovery 1` and one attempt per tr
 
 ## Gotchas we hit
 
-- **LiveKit runs turn off the server's ICE Lite mode** (`disable_ice_lite=1`, added to the signal URL in `lk-next/src/main.rs`). With ICE Lite on, WARP connections on lossy, high-latency networks stall about a second before the server marks the participant active. If `report.py` says the server stayed in ICE Lite, the parameter isn't being honored.
+- **LiveKit runs turn off the server's ICE Lite mode** (`disable_ice_lite=1`, added to the signal URL in `lk-next/src/main.rs`). With ICE Lite on, WARP connections on lossy, high-latency networks stall about a second before the server marks the participant active. To check the server's mode, look for `a=ice-lite` in the server's answer in a debug-log run (`scripts/signal_timeline.py` marks it); `ice_checks_from_server` is only meaningful without WARP.
 
 - **The WARP switch has three parts**, all in `patches/rust-sdks-warp-bench.patch` (applied to the `vendor/rust-sdks` submodule): SPED in `livekit/src/rtc_engine/lk_runtime.rs`, SNAP in `livekit/src/rtc_engine/rtc_session.rs`, and the DTLS 1.2 cap in `webrtc-sys/src/peer_connection_factory.cpp`. Changing only some of them gives a misleading baseline. To change the switch, edit the files in the submodule, then regenerate the patch with `git -C vendor/rust-sdks diff > patches/rust-sdks-warp-bench.patch`.
 - **Check `info.dtls_version` in `connect.jsonl`** before drawing conclusions about connect time. Expect DTLS 1.3 for `warp` and DTLS 1.2 for `baseline`.
