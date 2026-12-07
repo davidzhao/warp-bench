@@ -149,7 +149,7 @@ The LiveKit client (`lk-next/`) builds against LiveKit's Rust SDK 0.12.0, the fi
 - `livekit/src/rtc_engine/rtc_session.rs`: SNAP (`enable_sctp_snap` on the RTC configuration) follows the switch.
 - `webrtc-sys/src/peer_connection_factory.cpp`: when WARP is off, the peer connection factory's `ssl_max_version` is set to DTLS 1.2. Upstream, nothing caps DTLS, so without this the baseline would also negotiate DTLS 1.3 now that LiveKit's servers support it.
 
-All three pieces follow the one switch. Turning off only the factory setting leaves SNAP and DTLS 1.3 on.
+All three pieces follow the one switch. The patch also sets `disable_ice_lite` in the JoinRequest (`livekit-signaling/src/lib.rs`) unless `LK_BENCH_ICE_LITE=1`, for every run, with or without WARP (see Fairness controls). Turning off only the factory setting leaves SNAP and DTLS 1.3 on.
 
 Runs before November 15, 2026 (`lk-warp`, `lk-legacy`) used a separate harness on the released SDK 0.9.5 with the same three-part switch. That harness is no longer in the repo.
 
@@ -163,7 +163,7 @@ Other facts about the SDK as used here:
 
 - Same media settings and encoder family on every stack.
 - Same SDK build for both LiveKit variants; only the WARP switch differs.
-- LiveKit's server runs full ICE, not ICE Lite, for every LiveKit run: the client adds `disable_ice_lite=1` to the signal URL. With ICE Lite, WARP connections on the poor network waited about a second after the transport was up before the server marked the participant active, which held back subscriptions. To confirm the server's mode, run with `RUST_LOG=livekit=debug` and use `scripts/signal_timeline.py`, which marks whether each server answer carries `a=ice-lite`. (`ice_checks_from_server` in each run's `info` only tells the modes apart without WARP: with SPED, the server's DTLS messages travel in STUN requests either way.) As of December 2026 the server ignores `disable_ice_lite` for clients without WARP. `LK_BENCH_ICE_LITE=1` leaves ICE Lite on; `scripts/ice-lite-compare.sh` runs both modes side by side.
+- LiveKit's server runs full ICE, not ICE Lite, for every LiveKit run: the SDK patch sets `disable_ice_lite` in the JoinRequest's connection settings (`livekit-signaling/src/lib.rs`). The server ignores it as a URL query parameter. With ICE Lite, WARP connections on the poor network waited about a second after the transport was up before the server marked the participant active, which held back subscriptions. To confirm the server's mode, run with `RUST_LOG=livekit=debug` and use `scripts/signal_timeline.py`, which marks whether each server answer carries `a=ice-lite`. (`ice_checks_from_server` in each run's `info` only tells the modes apart without WARP: with SPED, the server's DTLS messages travel in STUN requests either way.) `LK_BENCH_ICE_LITE=1` leaves ICE Lite on; `scripts/ice-lite-compare.sh` runs both modes side by side.
 - Setup that real apps do ahead of time is excluded from t0 on every stack (see Test 1).
 - Variants are interleaved run by run (baseline, warp-connect, warp, moq, then repeat; plus moq-dev and websocket with `EXTRAS=1`), so network drift over time affects all of them equally.
 - Every run is a fresh process with a cold connection.

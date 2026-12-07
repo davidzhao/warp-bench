@@ -135,7 +135,7 @@ Every variant below runs interleaved with the others, run by run, so network dri
 | End-to-end latency | `baseline` (latency test) | `warp` (latency test) | `moq` (latency test) |
 
 - `baseline`: WARP off (no SPED, no SNAP, DTLS capped at 1.2), tracks published after connecting.
-- All LiveKit variants ask the server to run full ICE instead of ICE Lite (`disable_ice_lite=1` on the signal URL). The server honors it only for clients with WARP; see DESIGN.md.
+- All LiveKit variants ask the server to run full ICE instead of ICE Lite (`disable_ice_lite` in the JoinRequest's connection settings, set by the SDK patch). See DESIGN.md.
 - `warp-connect`: WARP on, tracks published after connecting. With join-time publishing, connecting includes publishing, so this variant gives WARP's time to connect on the same footing as the others.
 - `warp`: WARP on, tracks published with the join request: first audio, data and video with every speedup on.
 - `moq`: Cloudflare MoQ relay. Subscribers discover the peer's stream with SUBSCRIBE_NAMESPACE, then subscribe.

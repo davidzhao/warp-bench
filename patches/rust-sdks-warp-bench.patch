@@ -1,3 +1,17 @@
+diff --git a/livekit-signaling/src/lib.rs b/livekit-signaling/src/lib.rs
+index 0af7775b..8e83d6fa 100644
+--- a/livekit-signaling/src/lib.rs
++++ b/livekit-signaling/src/lib.rs
+@@ -1055,6 +1055,9 @@ fn create_join_request_param(
+     let connection_settings = proto::ConnectionSettings {
+         auto_subscribe: options.auto_subscribe,
+         adaptive_stream: options.adaptive_stream,
++        // warp-bench patch: ask the server to run full ICE instead of ICE Lite,
++        // unless LK_BENCH_ICE_LITE=1.
++        disable_ice_lite: std::env::var("LK_BENCH_ICE_LITE").map(|v| v != "1").unwrap_or(true),
+         ..Default::default()
+     };
+ 
 diff --git a/livekit/src/lib.rs b/livekit/src/lib.rs
 index 422a352c..63242def 100644
 --- a/livekit/src/lib.rs

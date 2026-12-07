@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # A/B of the server's ICE Lite mode, in one session, connection test only.
 # Each LiveKit variant runs twice, interleaved: with ICE Lite left on
-# (LK_BENCH_ICE_LITE=1) and with it turned off (the default, disable_ice_lite=1).
+# (LK_BENCH_ICE_LITE=1) and with it turned off (the default: disable_ice_lite in the JoinRequest).
 #
 #   NET_PROFILE=clean RUNS=50 ./scripts/ice-lite-compare.sh
 #   NET_PROFILE=bad   RUNS=50 ./scripts/ice-lite-compare.sh
